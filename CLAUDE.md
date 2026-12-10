@@ -112,6 +112,15 @@ When opened as part of the workspace, those rules apply here too.
   the local media-service of the owner held 6018): the unlock with its query, a `POST` with a UTF-8 body, the bare
   `/home/media` and a `DELETE` arrive unchanged with `traceparent`, `/home/mediax` is 404, a `POST` whose connection
   the stub closed arrived once and answered 502 with its body.
+- **`sauna` is open by path, every method** (HAS-597, epic HAS-588): `/sauna` and `/sauna/**` - sauna-service, the
+  wood-fired sauna: today `GET /sauna` (the cabin temperature) and `GET /sauna/temperature/history?from=&to=`; later the
+  preheat plug (HAS-595) and, with HAS-605, `GET /sauna/events/gen1?device=&event=` - the action URL of the Gen1 door
+  sensor of the sauna building, **the third `GET` with a side effect by design** after `blinds` and `light`: an
+  idempotent report of a state, harmless under the repetition of a broken read. Local port 6019. Re-tested on
+  2026-12-10 with the jar (`home,local`, Boot 4.2.0, the starter 5.1.0, `cholewa-commons` 2.0.0, no bump but
+  tidy-maven-plugin 1.5.1) and an echo stub on 6019: both reads with their query, the Gen1 event, a `POST` with a UTF-8
+  body (25 bytes, unchanged) and one of 300 KB, and a `DELETE` arrive unchanged with `traceparent`, `/home/saunax` is
+  404, the stub stopped a read repeated once and then a 502 with its body on route `[sauna]`.
 - `ai` overrides the global `response-timeout` (30 s) with 120 s via route metadata — an OpenAI
   answer is slow; do not drag the global timeout up for everyone.
 - `notification-service` is deliberately **not** routed: its Discord endpoint has no external
@@ -195,7 +204,8 @@ arrives with its path, query and body unchanged.
   being written, and a repeated request is timed as one — asserted on the beans' orders.
 - **Every `GET` behind the gateway therefore has to stay a read.** A service that puts a side
   effect behind a `GET` gets it twice now and then. The exceptions are the action URLs of the Gen1
-  devices (`/blinds/events/gen1`, `/light/events/gen1`, see Routes): an idempotent report of a state.
+  devices (`/blinds/events/gen1`, `/light/events/gen1`, `/sauna/events/gen1` from HAS-605, see Routes): an idempotent
+  report of a state.
 
 ## Errors
 

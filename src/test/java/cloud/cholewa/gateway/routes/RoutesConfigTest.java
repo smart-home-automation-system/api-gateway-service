@@ -47,6 +47,7 @@ class RoutesConfigTest {
             Map.entry("media", "http://media-service:6200"),
             Map.entry("presence", "http://presence-service:6200"),
             Map.entry("safety", "http://safety-service:6200"),
+            Map.entry("sauna", "http://sauna-service:6200"),
             Map.entry("water", "http://water-service:6200"),
             Map.entry("weather", "http://weather-service:6200")
         ));
@@ -119,6 +120,11 @@ class RoutesConfigTest {
         assertThat(matchedRouteFor("/home/media")).isEqualTo("media");
         assertThat(matchedRouteFor("/home/media/amplifier/unlock?source=dashboard&member=Test")).isEqualTo("media");
         assertThat(matchedRouteFor("/home/mediax")).isNull();
+        assertThat(matchedRouteFor("/home/sauna")).isEqualTo("sauna");
+        assertThat(matchedRouteFor("/home/sauna/temperature/history?from=2026-12-10T00:00:00&to=2026-12-11T00:00:00"))
+            .isEqualTo("sauna");
+        assertThat(matchedRouteFor("/home/sauna/events/gen1?device=139&event=open")).isEqualTo("sauna");
+        assertThat(matchedRouteFor("/home/saunax")).isNull();
         assertThat(matchedRouteFor("/home/nothing")).isNull();
     }
 
@@ -188,6 +194,13 @@ class RoutesConfigTest {
         assertThat(matchedRouteFor(HttpMethod.valueOf(method), "/home/media/amplifier/unlock")).isEqualTo("media");
     }
 
+    //the commands of the sauna to come (the preheat plug, HAS-595) - by path alone, whatever the method
+    @ParameterizedTest
+    @ValueSource(strings = {"POST", "PUT", "DELETE"})
+    void should_route_the_writes_of_sauna_service(final String method) {
+        assertThat(matchedRouteFor(HttpMethod.valueOf(method), "/home/sauna/preheat")).isEqualTo("sauna");
+    }
+
     //the registry and the calendar are written through the gateway as well - the route of
     //database-service is by path alone, whatever the method
     @ParameterizedTest
@@ -245,6 +258,18 @@ class RoutesConfigTest {
     })
     void should_route_whatever_lies_below_the_path_of_light_service(final String path) {
         assertThat(matchedRouteFor(path)).isEqualTo("light");
+    }
+
+    //the tail of sauna is open like the one of light: what lies below goes to sauna-service as it was sent
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "/home/sauna/",
+        "/home/sauna/anything/below",
+        "/home/sauna/../other",
+        "/home/sauna/events/gen1/"
+    })
+    void should_route_whatever_lies_below_the_path_of_sauna_service(final String path) {
+        assertThat(matchedRouteFor(path)).isEqualTo("sauna");
     }
 
     //the route of database-service names the branches of /device it publishes: a path next to

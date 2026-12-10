@@ -119,6 +119,10 @@ internal:
       scheme: http
       host: safety-service
       port: 6200
+    sauna:
+      scheme: http
+      host: sauna-service
+      port: 6200
     water:
       scheme: http
       host: water-service
@@ -191,6 +195,9 @@ internal:
     safety:
       host: localhost
       port: 6017
+    sauna:
+      host: localhost
+      port: 6019
     water:
       host: localhost
       port: 6006

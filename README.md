@@ -42,8 +42,10 @@ The gateway starter comes from the release train of Spring Cloud built for this 
 `spring-cloud-starter-gateway-server-webflux` 5.1.0), imported as a BOM since HAS-459. Until then no train targeted
 Boot 4.1 and the starter was pinned by hand (5.0.4, outside Spring's compatibility matrix - the accepted risk of
 HAS-152). **Re-test the gateway after any bump** of Boot or the train anyway: the context starts, a route proxies, an
-unmatched path 404s. Last re-tested on 2026-11-27 with Boot 4.2.0, the train 2026.0.0 and `cholewa-commons` 2.0.0
-(HAS-516): the `media` route takes the unlock of the amplifier, a `POST` with a UTF-8 body and a `DELETE` to an echo stub
+unmatched path 404s. Last re-tested on 2026-12-10 with Boot 4.2.0, the train 2026.0.0 and `cholewa-commons` 2.0.0
+(HAS-597): the `sauna` route takes both reads with their query, the Gen1 event, a `POST` with a UTF-8 body (25 bytes,
+unchanged) and one of 300 KB, and a `DELETE` to an echo stub with `traceparent`, `/home/saunax` is 404, the target stopped a
+read repeated once and then a 502 with its body. On 2026-11-27 (HAS-516): the `media` route takes the unlock of the amplifier, a `POST` with a UTF-8 body and a `DELETE` to an echo stub
 unchanged with `traceparent`, `/home/mediax` is 404, a `POST` whose connection broke is sent once and answered 502. On
 2026-11-20 (HAS-459): the `safety` route proxies the reads of a running safety-service (`/home/safety`, `/home/safety/151`,
 `/home/safety/alarms` with its query), a `POST` it has no handler for gets its 405, `/home/safetyx` is 404; through the
@@ -91,6 +93,7 @@ path externally as internally, so no rewrite is needed. A target whose path diff
 | `/home/light`, `/home/light/**` | `light-service` | the lights: the state reads `GET /home/light`, `/home/light/rooms/{room}`, `/home/light/{id}`, the occupancy `GET /home/light/rooms/{room}/occupancy`; the commands `POST /home/light/{id}`, `/{id}/brightness`, `/{id}/color`, `/home/light/rooms/{room}` (writes to the house, unauthenticated like every route here); and `GET /home/light/events/gen1?device=&event=`, the action URLs of the Gen1 lights and of a Shelly Motion - a `GET` with a side effect by design, an idempotent report of a state |
 | `/home/energy`, `/home/energy/**` | `energy-service` | the energy of the house: `GET /home/energy/status` - the sources of energy and whether each answers; the readings and the commands of the battery come with the energy tasks (writes, unauthenticated like every route here) |
 | `/home/media`, `/home/media/**` | `media-service` | the audio and video equipment (epic HAS-508): `POST /home/media/amplifier/unlock?source=dashboard&member=` sends the amplifier the file that unhangs it after a loss of the grid (a write to the house, unauthenticated like every route here); routed since 0.14.0 (HAS-516) |
+| `/home/sauna`, `/home/sauna/**` | `sauna-service` | the wood-fired sauna (epic HAS-588): `GET /home/sauna` - the cabin temperature now, `GET /home/sauna/temperature/history?from=&to=` - its history; what the epic adds later (the preheat plug, the sessions) by any method, and with HAS-605 `GET /home/sauna/events/gen1?device=&event=`, the action URL of the Gen1 door sensor of the sauna building - a `GET` with a side effect by design (the third, after blinds and light), an idempotent report of a state; routed since 0.15.0 (HAS-597) |
 | `/home/safety`, `/home/safety/**` | `safety-service` | the fire detectors (epic HAS-455): `GET /home/safety` - every detector and base station, `/rooms/{room}`, `/{id}`, `/alarms?from=&to=` - the fire alarm episodes; what the dashboard will send later (mute, self test) by any method; routed since 0.13.0 (HAS-459) |
 | `/home/gate`, `/home/gate/**` | `gate-service` | the driveway gate and the intercom (epic HAS-442): `GET /home/gate` - the gate, the bridge of the door station, the last ring and the last opening; `POST /home/gate/open?source=dashboard&member=` **opens the gate** - one unauthenticated call from the LAN, like every write here (access is LAN / VPN only); routed since 0.12.0 (HAS-447) |
 | `/home/appliance`, `/home/appliance/**` | `appliance-service` | the appliances: `GET /home/appliance`, `/home/appliance/{id}`, its cycles `/{id}/runs?from=&to=` and samples `/{id}/samples?from=&to=`; `POST /home/appliance/{id}/acknowledge` - the acknowledgement of a finished cycle (a write, unauthenticated like every route here) |
@@ -118,6 +121,10 @@ call their action URLs through the host-less ingress of the LAN, and the repetit
 
 The `light` route is open the same way (HAS-265): the Gen1 lights and the Shelly Motion of the house call
 their action URLs through the host-less ingress, and a repeated broken read is just as harmless for them.
+
+The `sauna` route is open the same way (HAS-597): with HAS-605 the Gen1 door sensor of the sauna building calls
+`GET /home/sauna/events/gen1` - the third `GET` with a side effect behind this gateway, by design, an idempotent report
+of a state that a repeated broken read does not harm.
 
 `notification-service` is deliberately absent: its `/home/notification/skippy` endpoint has no
 external consumer and was never routed. Add a route the day something outside the cluster needs it.

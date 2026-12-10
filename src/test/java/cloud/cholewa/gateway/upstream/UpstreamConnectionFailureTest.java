@@ -56,7 +56,7 @@ class UpstreamConnectionFailureTest {
 
     @DynamicPropertySource
     static void upstream(final DynamicPropertyRegistry registry) {
-        for (String service : List.of("ai", "aircon", "amx", "appliance", "blinds", "boiler", "database", "energy", "gate", "heating", "light", "media", "presence", "safety", "water", "weather")) {
+        for (String service : List.of("ai", "aircon", "amx", "appliance", "blinds", "boiler", "database", "energy", "gate", "heating", "light", "media", "presence", "safety", "sauna", "water", "weather")) {
             registry.add("internal.service." + service + ".host", () -> "localhost");
             registry.add("internal.service." + service + ".port", UPSTREAM::port);
         }
@@ -112,6 +112,7 @@ class UpstreamConnectionFailureTest {
         "/home/gate",
         "/home/safety",
         "/home/media",
+        "/home/sauna",
         "/home/blinds/rooms/office",
         "/home/boiler/status",
         "/home/household/profiles",

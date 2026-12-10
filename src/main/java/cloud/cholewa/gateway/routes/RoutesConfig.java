@@ -80,6 +80,10 @@ public class RoutesConfig {
             //the amplifier (HAS-516, epic HAS-508): POST /media/amplifier/unlock, a write to the house - by path, every
             //method, as safety; no GET of media-service has a side effect
             .route("media", r -> r.path("/media", "/media/**").uri(uri(services.media())))
+            //the wood-fired sauna (HAS-597, epic HAS-588): the cabin temperature, its history and what the epic adds - by
+            //path, every method, as media; with HAS-605 GET /sauna/events/gen1 of the Gen1 door sensor is a GET with a side
+            //effect by design, as for blinds and light (a Gen1 device can only GET), an idempotent report of a state
+            .route("sauna", r -> r.path("/sauna", "/sauna/**").uri(uri(services.sauna())))
             .route("water", r -> r.path("/water", "/water/**").uri(uri(services.water())))
             //an allowlist of reads, like presence (HAS-239): weather-service serves reads only, and
             //whatever it adds later is published by a decision here, not by a /** tail - which would

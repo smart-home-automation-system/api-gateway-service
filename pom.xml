@@ -36,7 +36,7 @@
 		<cholewa-commons.version>2.0.0</cholewa-commons.version>
 
 		<!--  plugins versions-->
-		<tidy-maven-plugin.version>1.5.0</tidy-maven-plugin.version>
+		<tidy-maven-plugin.version>1.5.1</tidy-maven-plugin.version>
 	</properties>
 
 	<dependencyManagement>
