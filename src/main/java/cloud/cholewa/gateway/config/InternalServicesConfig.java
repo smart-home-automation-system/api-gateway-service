@@ -27,6 +27,7 @@ public record InternalServicesConfig(
     @NotNull @Valid ServiceUri media,
     @NotNull @Valid ServiceUri presence,
     @NotNull @Valid ServiceUri safety,
+    @NotNull @Valid ServiceUri sauna,
     @NotNull @Valid ServiceUri water,
     @NotNull @Valid ServiceUri weather
 ) {
