@@ -2,6 +2,8 @@ package cloud.cholewa.gateway.upstream;
 
 import cloud.cholewa.gateway.upstream.StubUpstream.Exchange;
 import cloud.cholewa.gateway.upstream.StubUpstream.Failure;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.Metrics;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,11 +36,19 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.awaitility.Awaitility.await;
 
 //HAS-212: the gateway once answered a GET with 500 and no body, because the connection it took
 //from its pool had been reset on the way to the service. Here the gateway runs on a real port and
 //every route points at a stub that breaks a connection the gateway keeps alive
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
+//The metrics of the pool are on only to let a test see when a connection is back in it (HAS-614)
+@SpringBootTest(
+    webEnvironment = WebEnvironment.RANDOM_PORT,
+    properties = {
+        "management.server.port=0",
+        "spring.cloud.gateway.server.webflux.httpclient.pool.metrics=true"
+    }
+)
 @ActiveProfiles("test")
 class UpstreamConnectionFailureTest {
 
@@ -96,6 +106,14 @@ class UpstreamConnectionFailureTest {
 
         UPSTREAM.reset();
         client.get().uri(PATH).exchange().expectStatus().isOk();
+        //HAS-614: the caller has the whole answer before the gateway gives its connection back to the
+        //pool - the release runs on the event loop of the connection after the body was passed on. A
+        //request sent in between found no idle connection and went out on a fresh one, which broke
+        //the premise of the tests. So wait until the pool reports the connection idle and none in use
+        await("the warm connection back in the pool (gauges reactor.netty.connection.provider.*.connections"
+            + " of remote address :" + UPSTREAM.port() + ")")
+            .atMost(Duration.ofSeconds(10))
+            .until(() -> pooledConnections("idle") >= 1 && pooledConnections("active") == 0);
         UPSTREAM.reset();
         BODY_CACHED.clear();
     }
@@ -148,7 +166,12 @@ class UpstreamConnectionFailureTest {
 
         expectUpstreamUnavailable(client.get().uri(PATH).exchange());
 
-        assertThat(UPSTREAM.exchanges()).extracting(Exchange::method).containsExactly("GET", "GET");
+        List<Exchange> exchanges = UPSTREAM.exchanges();
+
+        assertThat(exchanges).extracting(Exchange::method).containsExactly("GET", "GET");
+        //the first reset came out of the pool, the repeated one went out on another connection
+        assertThat(exchanges.getFirst().requestOnConnection()).isGreaterThan(1);
+        assertThat(exchanges.getLast().connection()).isNotEqualTo(exchanges.getFirst().connection());
     }
 
     //a write may have been carried out by the service before the connection broke - the switch of
@@ -238,6 +261,18 @@ class UpstreamConnectionFailureTest {
             .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_JSON);
 
         assertThat(UPSTREAM.exchanges()).extracting(Exchange::method).containsExactly("GET");
+    }
+
+    //the connections of the gateway's pool to the stub in one state (idle or active), from the gauges
+    //Reactor Netty registers in the global registry once the pool metrics are on. The registry outlives
+    //a context: a gauge of a pool gone with its context reads NaN, and would hide the count of this one
+    private static double pooledConnections(final String state) {
+        return Metrics.globalRegistry.find("reactor.netty.connection.provider." + state + ".connections")
+            .gauges().stream()
+            .filter(gauge -> String.valueOf(gauge.getId().getTag("remote.address")).endsWith(":" + UPSTREAM.port()))
+            .mapToDouble(Gauge::value)
+            .filter(value -> !Double.isNaN(value))
+            .sum();
     }
 
     //one request written as it is, and everything the gateway answers until it closes the connection
