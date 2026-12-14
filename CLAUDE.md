@@ -249,6 +249,15 @@ things to keep when touching it:
   and point its routes at `StubUpstream`, a plain `ServerSocket`. Not `mockwebserver3`, the
   org's usual choice: the failure is a TCP reset, which takes `SO_LINGER 0` on the server side, and
   no HTTP mock offers that.
+- **A request on a pooled connection needs the pool to have it back first** (HAS-614). Reactor Netty
+  passes the last part of an answer on (the gateway writes it to the caller) before it releases the
+  connection to the pool (`HttpClientOperations.onInboundNext`, then `terminate()`), so a caller can send
+  its next request while the connection is still active, and the gateway opens a fresh one - once on
+  CI (2026-12, path `/home/media`), and one warm-up in 375 in a `maven:3.9-eclipse-temurin-21` container
+  limited to one CPU (never in 500 on Windows). `UpstreamConnectionFailureTest` turns on the pool metrics
+  (`httpclient.pool.metrics`, test only) and waits after its warm-up until the gauges
+  `reactor.netty.connection.provider.{idle,active}.connections` of the stub's address read at least one
+  idle and none active. Never a sleep; a test that needs a pooled connection waits the same way.
 - **A reset cannot be placed "after the headers" reliably**: it throws away what the other side has
   not read yet, so whether the gateway ever sees the headers is a race (a fixed sleep hid it for
   one review). The stub therefore *closes* the connection there (`CLOSE_AFTER_HEADERS`); that a
