@@ -3,7 +3,7 @@
 `cloud.cholewa:api-gateway-service` — Spring Cloud Gateway at the edge of the cluster: the k8s
 ingress forwards all of `/home` here, and static routes fan out to the internal services over
 k8s DNS. It is the **only** way into the cluster from outside, and where every external request's
-trace starts. Reactive (WebFlux), Java 21, Spring Boot 4.2.0, Maven. Port **6200** (Actuator
+trace starts. Reactive (WebFlux), Java 21, Spring Boot 4.2.1, Maven. Port **6200** (Actuator
 **8200**) locally and in the cluster alike. Docker image `magikabdul/api-gateway-service`; the pom
 keeps `0.0.1-SNAPSHOT`, the released version comes from the git tag.
 
@@ -48,11 +48,16 @@ When opened as part of the workspace, those rules apply here too.
   paths and methods that must match nothing. A new endpoint of that service gets its own entry —
   check first what it exposes.
 - **`weather` is an allowlist too** (HAS-239): `GET /weather/current`, `/weather/status`,
-  `/weather/history`. weather-service serves reads only; a new endpoint of it needs an entry here
-  (and a release of the gateway), and a dot segment below the service is never forwarded -
+  `/weather/history` and `/weather/rain` (HAS-633). weather-service serves reads only; a new
+  endpoint of it needs an entry here (and a release of the gateway), and a dot segment below the service is never forwarded -
   `RoutesConfigTest` pins the near misses (`weather/../presence/clients` among them) and the
   writes. Re-tested on 2026-10-16 with a stub on 6010 (Boot 4.1.1, starter 5.0.3, `cholewa-commons`
-  1.9.0): the three reads arrive unchanged, a `POST` and the dot segment are 404 at the gateway.
+  1.9.0): the three reads arrive unchanged, a `POST` and the dot segment are 404 at the gateway. And on 2026-12-24
+  for `/weather/rain` with the jar (`home,local`, Boot 4.2.1, the train 2026.0.1, the starter 5.1.1 - bumped in this
+  task) and an echo stub: the four reads arrive unchanged with `traceparent`; `/rain/`, `/rain/x`, `/rainx`, a dot
+  segment and a `POST`, `PUT`, `PATCH` or `DELETE` of it are 404 and never reach the stub; a read on a reset connection
+  is repeated and answers 200, the stub stopped a 502 with its body; through `sauna` a `POST` with a UTF-8 body, one
+  of 300 KB and a `DELETE` arrive unchanged, a `POST` on a reset connection arrives once and is a 502.
 - **`blinds` is open by path, every method** (HAS-251): `/blinds` and `/blinds/**` - the reads, the
   commands, the schedules and the action URLs of the Gen1 rollers, which reach the gateway from the
   devices on the LAN through the host-less ingress. `GET /home/blinds/events/gen1?device=&event=` is
@@ -132,8 +137,8 @@ When opened as part of the workspace, those rules apply here too.
 
 ## Spring Cloud — the release train
 
-The starter comes from the BOM of the Spring Cloud release train built for this Boot - **2026.0.0** (Boot 4.2.0,
-`spring-cloud-starter-gateway-server-webflux` 5.1.0, Maven Central 2026-11-20), imported since HAS-459. Until then no
+The starter comes from the BOM of the Spring Cloud release train built for this Boot - **2026.0.1** (Boot 4.2.1,
+`spring-cloud-starter-gateway-server-webflux` 5.1.1, Maven Central 2026-12-17), a train imported since HAS-459. Until then no
 train targeted Boot 4.1 and the starter was pinned by hand (5.0.4, built against Boot 4.0.9 - the accepted risk of
 HAS-152, gone). **Re-test the gateway (context up, a route proxies, an unmatched path 404s) after any bump** of Boot
 or the train - the gateway proxies through its own `HttpClient`, which no unit test fully exercises; the train moves

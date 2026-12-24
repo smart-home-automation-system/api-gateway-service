@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.2.0</version>
+		<version>4.2.1</version>
 		<relativePath/>
 		<!-- lookup parent from repository -->
 	</parent>
@@ -27,10 +27,10 @@
 		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
 
 		<logbook.version>4.2.0</logbook.version>
-		<!-- the release train of Spring Cloud built for this Boot (2026.0.0: Boot 4.2.0, the gateway
-		     starter 5.1.0) - the starter takes its version from the BOM below (HAS-459; pinned on its
+		<!-- the release train of Spring Cloud built for this Boot (2026.0.1: Boot 4.2.1, the gateway
+		     starter 5.1.1) - the starter takes its version from the BOM below (HAS-459; pinned on its
 		     own while no train targeted Boot 4.1) -->
-		<spring-cloud.version>2026.0.0</spring-cloud.version>
+		<spring-cloud.version>2026.0.1</spring-cloud.version>
 
 		<!--  internal dependencies versions-->
 		<cholewa-commons.version>2.0.0</cholewa-commons.version>
