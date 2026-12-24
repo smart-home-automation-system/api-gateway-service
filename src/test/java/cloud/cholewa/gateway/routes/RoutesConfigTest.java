@@ -82,6 +82,7 @@ class RoutesConfigTest {
         assertThat(matchedRouteFor("/home/weather/current")).isEqualTo("weather");
         assertThat(matchedRouteFor("/home/weather/status")).isEqualTo("weather");
         assertThat(matchedRouteFor("/home/weather/history")).isEqualTo("weather");
+        assertThat(matchedRouteFor("/home/weather/rain")).isEqualTo("weather");
         assertThat(matchedRouteFor("/home/blinds")).isEqualTo("blinds");
         assertThat(matchedRouteFor("/home/blinds/rooms/office")).isEqualTo("blinds");
         assertThat(matchedRouteFor("/home/blinds/52")).isEqualTo("blinds");
@@ -302,6 +303,9 @@ class RoutesConfigTest {
         "/home/weather/current/",
         "/home/weather/current/x",
         "/home/weather/history/x",
+        "/home/weather/rainx",
+        "/home/weather/rain/",
+        "/home/weather/rain/x",
         "/home/weather/../presence/clients",
         "/home/weather/current/../../presence/clients",
         "/home/weather/..%2fpresence/clients",
@@ -317,6 +321,7 @@ class RoutesConfigTest {
         assertThat(matchedRouteFor(HttpMethod.valueOf(method), "/home/weather/current")).isNull();
         assertThat(matchedRouteFor(HttpMethod.valueOf(method), "/home/weather/status")).isNull();
         assertThat(matchedRouteFor(HttpMethod.valueOf(method), "/home/weather/history")).isNull();
+        assertThat(matchedRouteFor(HttpMethod.valueOf(method), "/home/weather/rain")).isNull();
     }
 
     //the diagnostic endpoint of presence-service answers the MAC address of every device on the home

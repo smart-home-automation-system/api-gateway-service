@@ -89,7 +89,7 @@ public class RoutesConfig {
             //whatever it adds later is published by a decision here, not by a /** tail - which would
             //also forward a dot segment (weather/../presence/clients) as it was sent
             .route("weather", r -> r
-                .path("/weather/current", "/weather/status", "/weather/history")
+                .path("/weather/current", "/weather/status", "/weather/history", "/weather/rain")
                 .and().method(HttpMethod.GET)
                 .uri(uri(services.weather())))
             .build();

@@ -13,7 +13,7 @@ Gateway to other home-automation services.
 
 ![GitHub top language](https://img.shields.io/github/languages/top/smart-home-automation-system/api-gateway-service?style=plastic)
 ![Java](https://img.shields.io/badge/java-21-yellow?style=plastic)
-![SpringBoot](https://img.shields.io/badge/SpringBoot-4.2.0-blue?style=plastic)
+![SpringBoot](https://img.shields.io/badge/SpringBoot-4.2.1-blue?style=plastic)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=smart-home-automation-system_api-gateway-service&metric=coverage)](https://sonarcloud.io/summary/new_code?id=smart-home-automation-system_api-gateway-service)
 [![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=smart-home-automation-system_api-gateway-service&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=smart-home-automation-system_api-gateway-service)
 
@@ -38,13 +38,15 @@ configuration group.
 
 ## Spring Cloud — the release train
 
-The gateway starter comes from the release train of Spring Cloud built for this Boot: **2026.0.0** (Boot 4.2.0,
-`spring-cloud-starter-gateway-server-webflux` 5.1.0), imported as a BOM since HAS-459. Until then no train targeted
+The gateway starter comes from the release train of Spring Cloud built for this Boot: **2026.0.1** (Boot 4.2.1,
+`spring-cloud-starter-gateway-server-webflux` 5.1.1), imported as a BOM since HAS-459. Until then no train targeted
 Boot 4.1 and the starter was pinned by hand (5.0.4, outside Spring's compatibility matrix - the accepted risk of
 HAS-152). **Re-test the gateway after any bump** of Boot or the train anyway: the context starts, a route proxies, an
-unmatched path 404s. Last re-tested on 2026-12-10 with Boot 4.2.0, the train 2026.0.0 and `cholewa-commons` 2.0.0
-(HAS-597): the `sauna` route takes both reads with their query, the Gen1 event, a `POST` with a UTF-8 body (25 bytes,
-unchanged) and one of 300 KB, and a `DELETE` to an echo stub with `traceparent`, `/home/saunax` is 404, the target stopped a
+unmatched path 404s. Last re-tested on 2026-12-24 with Boot 4.2.1, the train 2026.0.1 and `cholewa-commons` 2.0.0
+(HAS-633): the `weather` route takes its four reads to an echo stub with `traceparent`, a path below `/home/weather/rain`
+and a write to it are 404, a read on a reset connection is repeated and answers 200, the target stopped a 502 with its
+body. On 2026-12-10 with Boot 4.2.0 and the train 2026.0.0 (HAS-597): the `sauna` route takes both reads
+with their query, the Gen1 event, a `POST` with a UTF-8 body (25 bytes, unchanged) and one of 300 KB, and a `DELETE` to an echo stub with `traceparent`, `/home/saunax` is 404, the target stopped a
 read repeated once and then a 502 with its body. On 2026-11-27 (HAS-516): the `media` route takes the unlock of the amplifier, a `POST` with a UTF-8 body and a `DELETE` to an echo stub
 unchanged with `traceparent`, `/home/mediax` is 404, a `POST` whose connection broke is sent once and answered 502. On
 2026-11-20 (HAS-459): the `safety` route proxies the reads of a running safety-service (`/home/safety`, `/home/safety/151`,
@@ -99,7 +101,7 @@ path externally as internally, so no rewrite is needed. A target whose path diff
 | `/home/appliance`, `/home/appliance/**` | `appliance-service` | the appliances: `GET /home/appliance`, `/home/appliance/{id}`, its cycles `/{id}/runs?from=&to=` and samples `/{id}/samples?from=&to=`; `POST /home/appliance/{id}/acknowledge` - the acknowledgement of a finished cycle (a write, unauthenticated like every route here) |
 | `GET /home/presence/residents/presence`, `GET /home/presence/residents/{name}/report`, `GET /home/presence/residents/{name}/report/daily`, `GET /home/presence/house/report` | `presence-service` | who is at home now and, each for a range (`?from=&to=`, both required): when one resident was at home, their daily statistics, and when the house as a whole was occupied or empty — unauthenticated like every route here, and it tells when each household member is at home and when nobody is |
 | `/home/water/**` | `water-service` | `GET /home/water/status/{active,temperature}`, `GET /home/water/temperature/history` |
-| `GET /home/weather/current`, `GET /home/weather/status`, `GET /home/weather/history` | `weather-service` | the weather station: the current value of each metric, how the station and its gateway are heard, and the history of one metric (`?metric=&from=&to=`) |
+| `GET /home/weather/current`, `GET /home/weather/status`, `GET /home/weather/history`, `GET /home/weather/rain` | `weather-service` | the weather station: the current value of each metric, how the station and its gateway are heard, the history of one metric (`?metric=&from=&to=`), and the rain told from the rain gauge - whether it rains, since when, its amounts and intensity (routed since 0.16.0, HAS-633) |
 
 Hosts and ports come from the `internal.service.*` group: k8s DNS names on 6200 in the cluster,
 `localhost` with each service's own port locally.
@@ -110,7 +112,7 @@ address of every device on the home network, is **not** routed and answers 404 h
 anything that service adds later until it is listed. Do not widen the predicate to
 `/presence/**`, `/presence/residents/**` or `/presence/house/**`.
 
-The `weather` route is an allowlist the same way (HAS-239): the three reads, `GET` only.
+The `weather` route is an allowlist the same way (HAS-239): the four reads, `GET` only.
 `weather-service` has nothing secret to keep inside, but it serves reads only, and a new endpoint of
 it is published by a change here, not by a tail - a `/**` would also forward a dot segment
 (`/home/weather/../presence/clients`) as it was sent.
